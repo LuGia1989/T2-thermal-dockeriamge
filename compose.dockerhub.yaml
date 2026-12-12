@@ -1,0 +1,66 @@
+# Runs 'ros2-thermal-allfiles' from its image on Docker Hub, tinguyen2024/ros2-thermal-allfiles:v.1.9,
+# instead of building it (compose.allfiles.yaml): the same container, with nothing to build. The image
+# holds the soak's workspace/ (scripts, console pages, runs so far) at /workspace, and openpi with the
+# SO-101 code at /opt; this machine supplies tegrastats, the fan helper's folder and openpi/data.
+#
+#   ./deploy-dockerhub.sh                   # pull the image, create and start the container, check it
+#   docker exec -it ros2-thermal-allfiles bash
+#
+# deploy-dockerhub.sh checks the machine, won't replace a container that exists unless asked (its runs
+# would go with it), and sets the two variables below. With Compose alone, from this folder:
+#   mkdir -p openpi/data workspace/.fan && docker compose -f compose.dockerhub.yaml up -d
+#
+#   T2_IMAGE     the image (default tinguyen2024/ros2-thermal-allfiles:v.1.9). The repository is public.
+#   T2_FAN_DIR   the host folder shared as /workspace/.fan (default ./workspace/.fan). It must be the one
+#                t2-fan-helper watches for the console's Fan card to set the speed: deploy-dockerhub.sh
+#                finds it.
+#
+# A Compose project of its own (name: below): `up` stops with a name conflict instead of replacing a
+# ros2-thermal-allfiles that compose.allfiles.yaml made. Results written in the container live there
+# only: they survive stop, start and reboots, but not its removal. Copy them out first:
+#   docker cp ros2-thermal-allfiles:/workspace/runs/<run> .
+name: t2-thermal-dockerhub
+services:
+  ros2-thermal-allfiles:
+    image: ${T2_IMAGE:-tinguyen2024/ros2-thermal-allfiles:v.1.9}
+    pull_policy: missing      # `up` pulls only when the image isn't here; deploy-dockerhub.sh pulls first
+    container_name: ros2-thermal-allfiles
+    runtime: nvidia           # the rest as in compose.allfiles.yaml
+    network_mode: host
+    ipc: host
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      ROS_DOMAIN_ID: "42"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: SUBNET
+    ulimits:                  # as the demo's openpi server, and NVIDIA's PyTorch containers ask
+      memlock: -1
+      stack: 67108864
+    volumes:
+      # Jetson's tegrastats is a program on the host, not part of the image.
+      - type: bind
+        source: /usr/bin/tegrastats
+        target: /usr/bin/tegrastats
+        read_only: true
+        bind:
+          create_host_path: false
+      # The fan helper's folder: t2-fan-helper (host/install_fan_helper.sh) reads the console's requests
+      # there and writes its status there every second, so it has to be the host's. Use the Fan card
+      # from one console at a time.
+      - type: bind
+        source: ${T2_FAN_DIR:-./workspace/.fan}
+        target: /workspace/.fan
+        bind:
+          create_host_path: true    # without the helper: an empty folder, and the card says so
+      # The pi0.5 model, its TensorRT engines and the PaliGemma tokenizer, for the GPU test openpi
+      # (openpi_load.py). Read-only: the soak only reads them. Empty, openpi is "not available here".
+      - type: bind
+        source: ./openpi/data
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    restart: unless-stopped
