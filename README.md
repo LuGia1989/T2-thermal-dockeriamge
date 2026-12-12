@@ -1,9 +1,9 @@
 # T2 Thermal Soak Test
-## Overview
+### Overview
 This repository provides a Docker-based deployment environment for
 T2 Thermal Soak Testing, including OpenPI GPU workload testing and
 a web-based thermal monitoring interface.
-### DEPLOY
+#### DEPLOY
 ```
 git clone https://github.com/LuGia1989/T2-thermal-dockeriamge.git
 ```
@@ -20,18 +20,16 @@ docker image ls
 docker ps
 ```
 
-## BUILD OPENPI FOR GPU TEST
+### BUILD OPENPI FOR GPU TEST
 ```
 ./openpi.sh setup
 ```
-```
 Note: /demos/openpi-so101/data
-```
 ```
 ./openpi.sh build
 ```
 
-## SETUP PAGE
+### SETUP PAGE
 ```
 docker exec -it ros2-thermal-allfiles bash
 ```
