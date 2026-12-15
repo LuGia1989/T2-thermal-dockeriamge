@@ -1,14 +1,15 @@
 # Runs 'ros2-thermal-allfiles' from its image on Docker Hub, tinguyen2024/ros2-thermal-allfiles:v.1.9,
 # instead of building it (compose.allfiles.yaml): the same container, with nothing to build. The image
 # holds the soak's workspace/ (scripts, console pages, runs so far) at /workspace, and openpi with the
-# SO-101 code at /opt; this machine supplies tegrastats, the fan helper's folder and openpi/data.
+# SO-101 code at /opt; this machine supplies tegrastats, the fan helper's folder, openpi/data and the
+# robot's action scripts (workspace/actions).
 #
 #   ./deploy-dockerhub.sh                   # pull the image, create and start the container, check it
 #   docker exec -it ros2-thermal-allfiles bash
 #
 # deploy-dockerhub.sh checks the machine, won't replace a container that exists unless asked (its runs
 # would go with it), and sets the two variables below. With Compose alone, from this folder:
-#   mkdir -p openpi/data workspace/.fan && docker compose -f compose.dockerhub.yaml up -d
+#   mkdir -p openpi/data workspace/.fan workspace/actions && docker compose -f compose.dockerhub.yaml up -d
 #
 #   T2_IMAGE     the image (default tinguyen2024/ros2-thermal-allfiles:v.1.9). The repository is public.
 #   T2_FAN_DIR   the host folder shared as /workspace/.fan (default ./workspace/.fan). It must be the one
@@ -61,6 +62,16 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # The robot's actions, workspace/actions (wave_hand.py: the T2 waves). They need
+      # booster_robotics_sdk_python, which the image doesn't have: pip install --user
+      # booster_robotics_sdk_python in the container. Read-only: change them on this machine, and the
+      # container sees the change at once.
+      - type: bind
+        source: ./workspace/actions
+        target: /workspace/actions
+        read_only: true
+        bind:
+          create_host_path: true    # without them: an empty folder
     working_dir: /workspace
     command: ["sleep", "infinity"]
     restart: unless-stopped
