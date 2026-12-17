@@ -23,7 +23,7 @@
 name: t2-thermal-dockerhub
 services:
   ros2-thermal-allfiles:
-    image: ${T2_IMAGE:-tinguyen2024/ros2-thermal-allfiles:v.1.9}
+    image: ${T2_IMAGE:-tinguyen2024/ros2-thermal-allfiles:v.1.11}
     pull_policy: missing      # `up` pulls only when the image isn't here; deploy-dockerhub.sh pulls first
     container_name: ros2-thermal-allfiles
     runtime: nvidia           # the rest as in compose.allfiles.yaml

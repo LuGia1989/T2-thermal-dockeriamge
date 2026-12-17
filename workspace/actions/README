@@ -1,0 +1,6 @@
+install:
+# pip install booster_robotics_sdk_python --user
+
+verify:
+# python3 -m pip show booster_robotics_sdk_python
+# python3 -c "import booster_robotics_sdk_python as sdk; print(dir(sdk))"
